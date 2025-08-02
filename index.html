@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>21km Training Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0, 1, 0, 1);
+        }
+        .accordion-content.open {
+            max-height: 2000px; /* Adjust as needed */
+            transition: max-height 1s ease-in-out;
+        }
+        .progress-bar-bg {
+            background-color: #e5e7eb;
+        }
+        .progress-bar-fill {
+            background-color: #3b82f6;
+            transition: width 0.5s ease-in-out;
+        }
+        .completed-card {
+            background-color: #f0fdf4 !important;
+            border-color: #bbf7d0 !important;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900">21km Training Dashboard</h1>
+            <p id="countdown" class="mt-2 text-lg text-gray-600">Preparing for Race Day: October 26, 2025</p>
+        </header>
+
+        <section class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Overall Progress</h2>
+            <div class="progress-bar-bg w-full rounded-full h-4">
+                <div id="overall-progress-bar" class="progress-bar-fill h-4 rounded-full" style="width: 0%;"></div>
+            </div>
+            <p id="overall-progress-text" class="text-right text-sm font-medium text-gray-600 mt-1">0% Complete</p>
+        </section>
+
+        <section class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Long Run Progression (km)</h2>
+            <div class="chart-container relative h-64 md:h-80 w-full max-w-4xl mx-auto">
+                <canvas id="longRunChart"></canvas>
+            </div>
+             <p class="text-center text-sm text-gray-500 mt-2">This chart visualizes the planned distance for your weekly long run, showing the gradual build-up towards your peak week.</p>
+        </section>
+
+        <section class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Workout Key</h2>
+            <p class="text-gray-600 mb-4">Click on a workout type to learn more about its purpose and how to approach it. Understanding each session's goal is key to effective training.</p>
+            <div id="workout-key-container" class="space-y-2"></div>
+        </section>
+
+        <section id="training-plan-container">
+            <h2 class="text-3xl font-bold text-center text-gray-900 mb-6">12-Week Plan</h2>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const trainingPlanData = [
+                { week: 1, focus: "Base Building", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "4 km Easy Run" }, { day: "Wednesday", workout: "Cross-Training (30 min)" }, { day: "Thursday", workout: "4 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "6 km Long Run" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 2, focus: "Building Endurance", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "5 km Easy Run" }, { day: "Wednesday", workout: "Cross-Training (35 min)" }, { day: "Thursday", workout: "5 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "8 km Long Run" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 3, focus: "Introducing Speed", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "5 km Easy Run" }, { day: "Wednesday", workout: "Speed Work: 6x(1 min fast, 2 min easy)" }, { day: "Thursday", workout: "5 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "10 km Long Run" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 4, focus: "Recovery & Consistency", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "6 km Easy Run" }, { day: "Wednesday", workout: "Cross-Training (40 min)" }, { day: "Thursday", workout: "6 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "8 km Long Run (reduced)" }, { day: "Sunday", workout: "Rest" }
+                ]},
+                { week: 5, focus: "Increasing Volume", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "7 km Easy Run" }, { day: "Wednesday", workout: "Tempo Run (20 min)" }, { day: "Thursday", workout: "7 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "12 km Long Run" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 6, focus: "Building Strength", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "7 km Easy Run" }, { day: "Wednesday", workout: "Speed Work: 8x(45s fast, 90s easy)" }, { day: "Thursday", workout: "7 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "14 km Long Run" }, { day: "Sunday", workout: "Cross-Training (45 min)" }
+                ]},
+                { week: 7, focus: "Pushing Limits", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "8 km Easy Run" }, { day: "Wednesday", workout: "Tempo Run (25 min)" }, { day: "Thursday", workout: "8 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "16 km Long Run" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 8, focus: "Recovery & Integration", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "6 km Easy Run" }, { day: "Wednesday", workout: "Cross-Training (40 min)" }, { day: "Thursday", workout: "6 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "12 km Long Run (reduced)" }, { day: "Sunday", workout: "Rest" }
+                ]},
+                { week: 9, focus: "Peak Week", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "9 km Easy Run" }, { day: "Wednesday", workout: "Speed Work: 4x(2 min fast, 2 min easy)" }, { day: "Thursday", workout: "9 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "18 km Long Run (Peak)" }, { day: "Sunday", workout: "Rest / Active Recovery" }
+                ]},
+                { week: 10, focus: "Taper Begins", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "7 km Easy Run" }, { day: "Wednesday", workout: "Tempo Run (15 min)" }, { day: "Thursday", workout: "5 km Easy Run" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "10 km Long Run" }, { day: "Sunday", workout: "Rest" }
+                ]},
+                { week: 11, focus: "Final Taper", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "5 km Easy Run" }, { day: "Wednesday", workout: "Cross-Training (30 min light)" }, { day: "Thursday", workout: "3 km E + 4x100m Strides" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "5 km Easy Run" }, { day: "Sunday", workout: "Rest" }
+                ]},
+                { week: 12, focus: "Race Week!", days: [
+                    { day: "Monday", workout: "Rest" }, { day: "Tuesday", workout: "3 km Easy Run" }, { day: "Wednesday", workout: "Rest" }, { day: "Thursday", workout: "2 km E (very light)" }, { day: "Friday", workout: "Rest" }, { day: "Saturday", workout: "RACE DAY! 21 KM" }, { day: "Sunday", workout: "Recovery" }
+                ]}
+            ];
+
+            const workoutDefinitions = {
+                'Easy Run': "A comfortable, conversational pace to build your aerobic base and aid recovery. You should be able to talk in full sentences.",
+                'Tempo Run': "A 'comfortably hard' pace that improves your lactate threshold, allowing you to run faster for longer. You should be able to speak in short, broken sentences.",
+                'Speed Work': "Short, intense bursts of fast running (intervals) to improve speed, running economy, and VO2 max. These should feel challenging.",
+                'Long Run': "The most important run for endurance. Done at a slow, easy, conversational pace to prepare your body and mind for the distance.",
+                'Cross-Training': "Low-impact activities like cycling, swimming, or yoga. Builds overall fitness and strengthens supporting muscles while giving your joints a break.",
+                'Rest': "Crucial for recovery and adaptation. Your muscles repair and grow stronger on rest days. Don't skip them!",
+                'Active Recovery': "A very light activity, like a gentle walk, to promote blood flow and reduce muscle soreness without adding training stress."
+            };
+
+            const raceDate = new Date('2025-10-26T00:00:00');
+            const planContainer = document.getElementById('training-plan-container');
+            let userProgress = JSON.parse(localStorage.getItem('halfMarathonProgress_v2')) || {};
+            
+            function saveProgress() {
+                localStorage.setItem('halfMarathonProgress_v2', JSON.stringify(userProgress));
+                updateOverallProgress();
+            }
+
+            function updateOverallProgress() {
+                const allWorkouts = trainingPlanData.flatMap(week => week.days.filter(day => day.workout !== 'Rest' && day.workout !== 'Recovery'));
+                const totalWorkouts = allWorkouts.length;
+                const completedWorkouts = allWorkouts.filter((day, index) => {
+                    const weekIndex = Math.floor(allWorkouts.indexOf(day) / 7);
+                    const dayIndex = allWorkouts.indexOf(day) % 7;
+                    const week = trainingPlanData.find(w => w.days.includes(day));
+                    const workoutKey = `w${week.week}d${week.days.indexOf(day)}`;
+                    return userProgress[workoutKey]?.completed;
+                }).length;
+
+                const percentage = totalWorkouts > 0 ? (completedWorkouts / totalWorkouts) * 100 : 0;
+                
+                document.getElementById('overall-progress-bar').style.width = `${percentage}%`;
+                document.getElementById('overall-progress-text').textContent = `${Math.round(percentage)}% Complete (${completedWorkouts}/${totalWorkouts})`;
+            }
+
+            function renderPlan() {
+                trainingPlanData.forEach((weekData, weekIndex) => {
+                    const weekId = `week-${weekData.week}`;
+                    const weekElement = document.createElement('div');
+                    weekElement.className = 'bg-white rounded-2xl shadow-lg mb-4';
+                    
+                    const header = document.createElement('div');
+                    header.className = 'p-4 cursor-pointer flex justify-between items-center';
+                    header.innerHTML = `
+                        <div>
+                            <h3 class="text-xl font-bold text-blue-700">Week ${weekData.week}</h3>
+                            <p class="text-sm text-gray-500">${weekData.focus}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="progress-bar-bg w-24 rounded-full h-2.5">
+                                <div id="${weekId}-progress" class="progress-bar-fill h-2.5 rounded-full" style="width: 0%;"></div>
+                            </div>
+                            <span id="${weekId}-progress-text" class="text-xs font-semibold text-blue-700"></span>
+                        </div>
+                    `;
+                    header.addEventListener('click', () => {
+                        content.classList.toggle('open');
+                    });
+                    
+                    const content = document.createElement('div');
+                    content.className = 'accordion-content';
+                    const contentWrapper = document.createElement('div');
+                    contentWrapper.className = 'p-4 border-t border-gray-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+                    
+                    weekData.days.forEach((dayData, dayIndex) => {
+                        const workoutKey = `w${weekData.week}d${dayIndex}`;
+                        const isRestDay = dayData.workout.toLowerCase().includes('rest') || dayData.workout.toLowerCase().includes('recovery');
+                        
+                        const card = document.createElement('div');
+                        card.className = `p-4 rounded-lg border-2 flex flex-col h-full ${isRestDay ? 'bg-gray-100' : 'bg-white'}`;
+                        if (userProgress[workoutKey]?.completed) {
+                            card.classList.add('completed-card');
+                        }
+
+                        card.innerHTML = `<p class="font-bold text-gray-700">${dayData.day}</p><p class="text-gray-600 my-2 flex-grow">${dayData.workout}</p>`;
+                        
+                        if (!isRestDay) {
+                            const checkboxContainer = document.createElement('div');
+                            checkboxContainer.className = 'mt-2';
+                            const checkbox = document.createElement('input');
+                            checkbox.type = 'checkbox';
+                            checkbox.id = workoutKey;
+                            checkbox.checked = userProgress[workoutKey]?.completed || false;
+                            checkbox.className = 'h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500';
+                            checkbox.addEventListener('change', (e) => {
+                                if (!userProgress[workoutKey]) userProgress[workoutKey] = {};
+                                userProgress[workoutKey].completed = e.target.checked;
+                                card.classList.toggle('completed-card', e.target.checked);
+                                updateWeekProgress(weekData.week);
+                                saveProgress();
+                            });
+                            const label = document.createElement('label');
+                            label.htmlFor = workoutKey;
+                            label.className = 'ml-2 text-sm text-gray-600';
+                            label.textContent = 'Done';
+                            checkboxContainer.appendChild(checkbox);
+                            checkboxContainer.appendChild(label);
+                            card.appendChild(checkboxContainer);
+
+                            const notesTextarea = document.createElement('textarea');
+                            notesTextarea.className = 'mt-3 w-full text-sm p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500';
+                            notesTextarea.placeholder = 'Add notes...';
+                            notesTextarea.rows = 2;
+                            notesTextarea.value = userProgress[workoutKey]?.notes || '';
+                            notesTextarea.addEventListener('input', (e) => {
+                                if (!userProgress[workoutKey]) userProgress[workoutKey] = {};
+                                userProgress[workoutKey].notes = e.target.value;
+                                saveProgress();
+                            });
+                            card.appendChild(notesTextarea);
+                        }
+                        
+                        contentWrapper.appendChild(card);
+                    });
+
+                    content.appendChild(contentWrapper);
+                    weekElement.appendChild(header);
+                    weekElement.appendChild(content);
+                    planContainer.appendChild(weekElement);
+                    updateWeekProgress(weekData.week);
+                });
+            }
+
+            function updateWeekProgress(weekNumber) {
+                const weekData = trainingPlanData.find(w => w.week === weekNumber);
+                const workoutsInWeek = weekData.days.filter(d => !d.workout.toLowerCase().includes('rest') && !d.workout.toLowerCase().includes('recovery'));
+                const total = workoutsInWeek.length;
+                let completed = 0;
+                workoutsInWeek.forEach((day, i) => {
+                    const dayIndex = weekData.days.indexOf(day);
+                    const workoutKey = `w${weekNumber}d${dayIndex}`;
+                    if (userProgress[workoutKey]?.completed) {
+                        completed++;
+                    }
+                });
+                const percentage = total > 0 ? (completed / total) * 100 : 0;
+                document.getElementById(`week-${weekNumber}-progress`).style.width = `${percentage}%`;
+                document.getElementById(`week-${weekNumber}-progress-text`).textContent = `${Math.round(percentage)}%`;
+            }
+            
+            function renderWorkoutKey() {
+                const container = document.getElementById('workout-key-container');
+                Object.entries(workoutDefinitions).forEach(([key, value]) => {
+                    const div = document.createElement('div');
+                    div.className = 'border border-gray-200 rounded-lg';
+                    div.innerHTML = `
+                        <button class="w-full text-left p-3 font-semibold text-gray-700 flex justify-between items-center">
+                            <span>${key}</span>
+                            <span>&#9662;</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-3 pt-0 text-gray-600">${value}</p>
+                        </div>
+                    `;
+                    div.querySelector('button').addEventListener('click', (e) => {
+                        const content = e.currentTarget.nextElementSibling;
+                        content.classList.toggle('open');
+                    });
+                    container.appendChild(div);
+                });
+            }
+
+            function renderChart() {
+                const ctx = document.getElementById('longRunChart').getContext('2d');
+                const longRunData = trainingPlanData.map(week => {
+                    const longRunDay = week.days.find(day => day.workout.includes('Long Run'));
+                    return longRunDay ? parseFloat(longRunDay.workout.match(/(\d+)/)[0]) : 0;
+                });
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: trainingPlanData.map(w => `Week ${w.week}`),
+                        datasets: [{
+                            label: 'Long Run Distance (km)',
+                            data: longRunData,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointBackgroundColor: '#3b82f6',
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: { display: true, text: 'Distance (km)' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ` ${context.parsed.y} km`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateCountdown() {
+                const today = new Date();
+                const diffTime = raceDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const countdownEl = document.getElementById('countdown');
+                if (diffDays > 0) {
+                    countdownEl.innerHTML = `<strong>${diffDays}</strong> days until Race Day! (${raceDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })})`;
+                } else if (diffDays === 0) {
+                    countdownEl.textContent = "It's Race Day! Good luck!";
+                } else {
+                     countdownEl.textContent = "Congratulations on completing your race!";
+                }
+            }
+
+            renderPlan();
+            renderWorkoutKey();
+            renderChart();
+            updateOverallProgress();
+            updateCountdown();
+        });
+    </script>
+</body>
+</html>
+
